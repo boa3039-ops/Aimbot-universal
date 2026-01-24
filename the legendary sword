@@ -1,0 +1,305 @@
+-- 🚀 lalaoalaHUB | Legendary Sword RPG
+-- 🔐 SISTEMA DE CHAVE
+local CORRECT_KEY = "lalaoala598"
+
+local function requestKey()
+    local keyEntered = false
+    local Player = game.Players.LocalPlayer
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Parent = Player:WaitForChild("PlayerGui")
+    ScreenGui.ResetOnSpawn = false
+
+    local Frame = Instance.new("Frame")
+    Frame.Parent = ScreenGui
+    Frame.Size = UDim2.new(0, 300, 0, 160)
+    Frame.Position = UDim2.new(0.5, -150, 0.5, -80)
+    Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    Frame.BorderSizePixel = 0
+    Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 12)
+
+    local Title = Instance.new("TextLabel")
+    Title.Parent = Frame
+    Title.Size = UDim2.new(1, 0, 0, 40)
+    Title.Text = "Digite a Chave"
+    Title.TextColor3 = Color3.new(1,1,1)
+    Title.BackgroundTransparency = 1
+    Title.Font = Enum.Font.SourceSansBold
+    Title.TextSize = 20
+
+    local TextBox = Instance.new("TextBox")
+    TextBox.Parent = Frame
+    TextBox.Size = UDim2.new(0.85, 0, 0, 35)
+    TextBox.Position = UDim2.new(0.075, 0, 0.4, 0)
+    TextBox.PlaceholderText = "Chave..."
+    TextBox.Text = ""
+    TextBox.Font = Enum.Font.SourceSans
+    TextBox.TextSize = 16
+    TextBox.BackgroundColor3 = Color3.fromRGB(45,45,45)
+    TextBox.TextColor3 = Color3.new(1,1,1)
+    Instance.new("UICorner", TextBox)
+
+    local Button = Instance.new("TextButton")
+    Button.Parent = Frame
+    Button.Size = UDim2.new(0.5, 0, 0, 35)
+    Button.Position = UDim2.new(0.25, 0, 0.7, 0)
+    Button.Text = "Confirmar"
+    Button.Font = Enum.Font.SourceSansBold
+    Button.TextSize = 16
+    Button.BackgroundColor3 = Color3.fromRGB(70,70,70)
+    Button.TextColor3 = Color3.new(1,1,1)
+    Instance.new("UICorner", Button)
+
+    Button.MouseButton1Click:Connect(function()
+        if TextBox.Text == CORRECT_KEY then
+            keyEntered = true
+            ScreenGui:Destroy()
+            print("Chave correta! Script liberado.")
+        else
+            TextBox.Text = ""
+            TextBox.PlaceholderText = "Chave incorreta!"
+        end
+    end)
+
+    repeat task.wait() until keyEntered
+end
+
+-- Executa o pedido da chave antes de tudo
+requestKey()
+
+-- 🚀 Carregando Rayfield após chave correta
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "⚔️ Legendary Sword RPG | lalaoalaHUB",
+   LoadingTitle = "🚀 Iniciando lalaoalaHUB...",
+   LoadingSubtitle = "🔥 Auto Farm • Auto Sword • Auto Stats",
+   Theme = "Dark",
+   ShowText = "⚔️ lalaoalaHUB",
+
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = "lalaoalaHUB",
+      FileName = "LegendarySwordConfig"
+   },
+   KeySystem = false
+})
+
+-- 🔧 Serviços & Variáveis
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+getgenv().AutoMob = false
+getgenv().AutoBestSword = false
+getgenv().AutoUpgradeDamage = false
+getgenv().AutoSpawn = false
+getgenv().FarmDistance = 4
+getgenv().AttackDelay = 0.25
+
+local savedPosition = nil
+local customSpawn = nil
+
+-- 🧠 Funções Básicas
+local function getChar() return player.Character end
+local function getRoot(c) return c and c:FindFirstChild("HumanoidRootPart") end
+
+-- 🔁 Auto Respawn
+player.CharacterAdded:Connect(function(char)
+   if getgenv().AutoSpawn and customSpawn then
+      local root = char:WaitForChild("HumanoidRootPart", 10)
+      if root then
+         task.wait(0.5)
+         root.CFrame = customSpawn
+         Rayfield:Notify({
+            Title = "♻️ Auto Respawn",
+            Content = "Teleportado para o spawn salvo!",
+            Duration = 2
+         })
+      end
+   end
+end)
+
+-- 📈 Auto Upgrade Damage
+local function startAutoUpgrade()
+   task.spawn(function()
+      while getgenv().AutoUpgradeDamage do
+         local stats = player:FindFirstChild("StatPoints")
+            or (player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("StatPoints"))
+
+         if stats and stats.Value > 0 then
+            local ui = player.PlayerGui and player.PlayerGui:FindFirstChild("UI")
+            local cs = ui and ui:FindFirstChild("CS")
+            if cs then
+               for _, v in pairs(player:GetChildren()) do
+                  if v.Name:lower():find("damage") or v.Name:lower():find("strength") then
+                     cs:FireServer("add", v, false)
+                     break
+                  end
+               end
+            end
+         end
+         task.wait(0.4)
+      end
+   end)
+end
+
+-- 🗡️ Auto Melhor Espada
+local function equipBestSword()
+   local char = getChar()
+   local backpack = player:FindFirstChild("Backpack")
+   if not (char and backpack) then return end
+
+   local humanoid = char:FindFirstChildOfClass("Humanoid")
+   local currentTool = char:FindFirstChildOfClass("Tool")
+   local bestTool = currentTool
+   local maxDmg = -1
+
+   local function getDmg(tool)
+      if not tool then return -1 end
+      local conf = tool:FindFirstChild("Conf") or tool:FindFirstChild("Settings") or tool:FindFirstChild("Data")
+      local dmg = conf and (conf:FindFirstChild("MaxDmg") or conf:FindFirstChild("Damage") or conf:FindFirstChild("Power"))
+      return dmg and dmg.Value or -1
+   end
+
+   maxDmg = getDmg(currentTool)
+
+   for _, tool in pairs(backpack:GetChildren()) do
+      if tool:IsA("Tool") then
+         local d = getDmg(tool)
+         if d > maxDmg then
+            maxDmg = d
+            bestTool = tool
+         end
+      end
+   end
+
+   if bestTool and bestTool ~= currentTool and humanoid then
+      humanoid:EquipTool(bestTool)
+   end
+end
+
+-- 👹 Detecção de Mobs
+local function validMob(m)
+   if not (m and m:IsA("Model") and m:FindFirstChild("Humanoid")
+      and m:FindFirstChild("HumanoidRootPart") and m.Humanoid.Health > 0) then
+      return false
+   end
+   if Players:GetPlayerFromCharacter(m) then return false end
+   local n = m.Name:lower()
+   return not (n:find("dummy") or n:find("npc") or n:find("training"))
+end
+
+local function getNearestMob()
+   local root = getRoot(getChar())
+   if not root then return end
+
+   local nearest, dist = nil, math.huge
+   for _, v in ipairs(workspace:GetDescendants()) do
+      if validMob(v) then
+         local d = (v.HumanoidRootPart.Position - root.Position).Magnitude
+         if d < dist then
+            dist = d
+            nearest = v
+         end
+      end
+   end
+   return nearest
+end
+
+-- ⚔️ Auto Farm Loop
+task.spawn(function()
+   while task.wait() do
+      if not getgenv().AutoMob then continue end
+      local char = getChar()
+      local root = getRoot(char)
+      if not root then continue end
+
+      local mob = getNearestMob()
+      if mob then
+         root.CFrame = mob.HumanoidRootPart.CFrame * CFrame.new(0, -2, getgenv().FarmDistance)
+         if getgenv().AutoBestSword then equipBestSword() end
+         local tool = char:FindFirstChildOfClass("Tool")
+         if tool then tool:Activate() end
+         task.wait(getgenv().AttackDelay)
+      end
+   end
+end)
+
+-- 🧩 Interface
+local MainTab = Window:CreateTab("⚔️ Farm", 4483362458)
+local TeleportTab = Window:CreateTab("📍 Teleporte", 4483345998)
+
+MainTab:CreateSection("🔥 Auto Farm")
+
+MainTab:CreateToggle({
+   Name = "👹 Auto Mob",
+   Callback = function(v) getgenv().AutoMob = v end
+})
+
+MainTab:CreateSlider({
+   Name = "📏 Distância do Farm",
+   Range = {0, 15},
+   Increment = 1,
+   CurrentValue = 4,
+   Callback = function(v) getgenv().FarmDistance = v end
+})
+
+MainTab:CreateToggle({
+   Name = "🗡️ Auto Melhor Espada",
+   Callback = function(v) getgenv().AutoBestSword = v end
+})
+
+MainTab:CreateToggle({
+   Name = "📈 Auto Upgrade Damage",
+   Callback = function(v)
+      getgenv().AutoUpgradeDamage = v
+      if v then startAutoUpgrade() end
+   end
+})
+
+TeleportTab:CreateSection("♻️ Spawn Inteligente")
+
+TeleportTab:CreateButton({
+   Name = "📌 Set Spawn",
+   Callback = function()
+      local root = getRoot(getChar())
+      if root then
+         customSpawn = root.CFrame
+         Rayfield:Notify({
+            Title = "📌 Spawn Definido",
+            Content = "Local salvo com sucesso!",
+            Duration = 3
+         })
+      end
+   end
+})
+
+TeleportTab:CreateToggle({
+   Name = "🔁 Auto Respawn no Spawn",
+   Callback = function(v)
+      if v and not customSpawn then
+         Rayfield:Notify({
+            Title = "❌ Erro",
+            Content = "Defina o spawn primeiro!",
+            Duration = 3
+         })
+         return
+      end
+      getgenv().AutoSpawn = v
+   end
+})
+
+-- 🌌 DESENHO INTELIGENTE / BANNER VISUAL
+TeleportTab:CreateSection("🌌━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━🌌")
+TeleportTab:CreateSection("⚔️        lalaoalaHUB        ⚔️")
+TeleportTab:CreateSection("🚀 Auto Farm • Auto Sword • Auto Stats")
+TeleportTab:CreateSection("👑 Legendary Sword RPG")
+TeleportTab:CreateSection("🌌━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━🌌")
+
+Rayfield:LoadConfiguration()
+
+-- ✅ Assinatura Final
+Rayfield:Notify({
+   Title = "⚔️ lalaoalaHUB",
+   Content = "Script carregado com sucesso • Versão Premium",
+   Duration = 5
+})
