@@ -1,5 +1,5 @@
--- 🚀 lalaoalaHUB | Legendary Sword RPG
--- 🔐 SISTEMA DE CHAVE
+-- 🚀 lalaoalaHUB | Legendary Sword RPG (VERSÃO UNIVERSAL)
+-- 🔑 SISTEMA DE CHAVE
 local CORRECT_KEY = "lalaoala598"
 
 local function requestKey()
@@ -81,7 +81,7 @@ local Window = Rayfield:CreateWindow({
    KeySystem = false
 })
 
--- 🔧 Serviços & Variáveis
+-- 🛠 Serviços & Variáveis
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
@@ -90,9 +90,9 @@ getgenv().AutoBestSword = false
 getgenv().AutoUpgradeDamage = false
 getgenv().AutoSpawn = false
 getgenv().FarmDistance = 4
-getgenv().AttackDelay = 0.25
+getgenv().AttackDelay = 0.1 -- Ajustado para farm mais rápido
 
--- SPEED (ADICIONADO)
+-- SPEED
 getgenv().SpeedEnabled = false
 getgenv().SpeedValue = 16
 
@@ -102,7 +102,7 @@ local customSpawn = nil
 local function getChar() return player.Character end
 local function getRoot(c) return c and c:FindFirstChild("HumanoidRootPart") end
 
--- ⚡ SPEED LOOP (MAX 37)
+-- ⚡ SPEED LOOP
 task.spawn(function()
    while task.wait(0.2) do
       if getgenv().SpeedEnabled then
@@ -115,7 +115,7 @@ task.spawn(function()
    end
 end)
 
--- 🔁 Auto Respawn
+-- 🔄 Auto Respawn
 player.CharacterAdded:Connect(function(char)
    if getgenv().AutoSpawn and customSpawn then
       local root = char:WaitForChild("HumanoidRootPart", 10)
@@ -126,30 +126,66 @@ player.CharacterAdded:Connect(function(char)
    end
 end)
 
--- 📈 Auto Upgrade Damage
+-- 🌟 LÓGICA DE DETECÇÃO UNIVERSAL DE STATS
+local function findStatPoints()
+    -- Tenta encontrar o objeto de pontos de melhoria em diferentes locais e nomes
+    local stats = player:FindFirstChild("StatPoints") -- Nome interno/padrão
+        or player:FindFirstChild("Pontos de Melhoria") -- Nome em Português
+        or (player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("StatPoints"))
+        or (player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Pontos de Melhoria"))
+    
+    -- Tenta encontrar qualquer objeto que contenha "point" ou "ponto" no nome
+    if not stats then
+        for _, v in pairs(player:GetChildren()) do
+            local n = v.Name:lower()
+            if n:find("point") or n:find("ponto") or n:find("melhoria") or n:find("upgrade") then
+                stats = v
+                break
+            end
+        end
+    end
+    return stats
+end
+
+local function findDamageStat()
+    -- Tenta encontrar o objeto de status de dano
+    local targetStat = nil
+    for _, v in pairs(player:GetChildren()) do
+        local n = v.Name:lower()
+        -- Procura por palavras-chave em vários idiomas e variações
+        if n:find("dano") or n:find("damage") or n:find("físico") or n:find("physical") or n:find("strength") or n:find("força") then
+            targetStat = v
+            break
+        end
+    end
+    return targetStat
+end
+
+-- 📈 Auto Upgrade Damage (LÓGICA UNIVERSAL)
 local function startAutoUpgrade()
    task.spawn(function()
       while getgenv().AutoUpgradeDamage do
-         local stats = player:FindFirstChild("StatPoints")
-            or (player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("StatPoints"))
+         local stats = findStatPoints()
+         
          if stats and stats.Value > 0 then
             local ui = player.PlayerGui and player.PlayerGui:FindFirstChild("UI")
             local cs = ui and ui:FindFirstChild("CS")
+            
             if cs then
-               for _, v in pairs(player:GetChildren()) do
-                  if v.Name:lower():find("damage") or v.Name:lower():find("strength") then
-                     cs:FireServer("add", v, false)
-                     break
-                  end
+               local targetStat = findDamageStat()
+               
+               if targetStat then
+                  -- Dispara o RemoteEvent para adicionar o ponto
+                  cs:FireServer("add", targetStat, false)
                end
             end
          end
-         task.wait(0.4)
+         task.wait(0.3)
       end
    end)
 end
 
--- 🗡️ Auto Melhor Espada (original, sem alteração)
+-- 🗡️ Auto Melhor Espada (mantido)
 local function equipBestSword()
    local char = getChar()
    local backpack = player:FindFirstChild("Backpack")
@@ -184,7 +220,7 @@ local function equipBestSword()
    end
 end
 
--- 👹 Auto Mob
+-- 👹 Auto Mob (mantido)
 local function validMob(m)
    return m:IsA("Model") and m:FindFirstChild("Humanoid")
       and m:FindFirstChild("HumanoidRootPart")
@@ -198,10 +234,13 @@ local function getNearestMob()
    local nearest, dist = nil, math.huge
    for _, v in ipairs(workspace:GetDescendants()) do
       if validMob(v) then
-         local d = (v.HumanoidRootPart.Position - root.Position).Magnitude
-         if d < dist then
-            dist = d
-            nearest = v
+         local mobRoot = v:FindFirstChild("HumanoidRootPart")
+         if mobRoot then
+             local d = (mobRoot.Position - root.Position).Magnitude
+             if d < dist then
+                dist = d
+                nearest = v
+             end
          end
       end
    end
@@ -216,8 +255,11 @@ task.spawn(function()
       if not root then continue end
 
       local mob = getNearestMob()
-      if mob then
-         root.CFrame = mob.HumanoidRootPart.CFrame * CFrame.new(0, -2, getgenv().FarmDistance)
+      if mob and mob:FindFirstChild("HumanoidRootPart") then
+         -- Controle de distância do NPC
+         -- Move o jogador para a posição do mob, recuando pela distância definida
+         root.CFrame = mob.HumanoidRootPart.CFrame * CFrame.new(0, 0, getgenv().FarmDistance)
+         
          if getgenv().AutoBestSword then equipBestSword() end
          local tool = char:FindFirstChildOfClass("Tool")
          if tool then tool:Activate() end
@@ -231,14 +273,36 @@ local MainTab = Window:CreateTab("⚔️ Farm")
 local TeleportTab = Window:CreateTab("📍 Teleporte")
 local SpeedTab = Window:CreateTab("⚡ Speed")
 
-MainTab:CreateToggle({ Name="Auto Mob", Callback=function(v) getgenv().AutoMob=v end })
-MainTab:CreateToggle({ Name="Auto Melhor Espada", Callback=function(v) getgenv().AutoBestSword=v end })
+MainTab:CreateToggle({ 
+    Name="Auto Mob", 
+    CurrentValue = false,
+    Callback=function(v) getgenv().AutoMob=v end 
+})
+
+MainTab:CreateToggle({ 
+    Name="Auto Melhor Espada", 
+    CurrentValue = false,
+    Callback=function(v) getgenv().AutoBestSword=v end 
+})
+
 MainTab:CreateToggle({
-   Name="Auto Upgrade Damage",
+   Name="Auto Upgrade Dano (Universal)",
+   CurrentValue = false,
    Callback=function(v)
       getgenv().AutoUpgradeDamage=v
       if v then startAutoUpgrade() end
    end
+})
+
+MainTab:CreateSlider({
+   Name = "Distância do NPC (Aumentar/Diminuir)",
+   Range = {1, 20},
+   Increment = 1,
+   Suffix = " studs",
+   CurrentValue = 4,
+   Callback = function(Value)
+      getgenv().FarmDistance = Value
+   end,
 })
 
 TeleportTab:CreateButton({
@@ -251,12 +315,13 @@ TeleportTab:CreateButton({
 
 TeleportTab:CreateToggle({
    Name="Auto Respawn",
+   CurrentValue = false,
    Callback=function(v) getgenv().AutoSpawn=v end
 })
 
--- ⚡ SPEED UI
 SpeedTab:CreateToggle({
    Name="Ativar Speed",
+   CurrentValue = false,
    Callback=function(v) getgenv().SpeedEnabled=v end
 })
 
@@ -272,6 +337,6 @@ Rayfield:LoadConfiguration()
 
 Rayfield:Notify({
    Title="⚔️ lalaoalaHUB",
-   Content="Script carregado com sucesso",
+   Content="Script Universal carregado com sucesso!",
    Duration=5
 })
