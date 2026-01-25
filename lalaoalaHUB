@@ -1,342 +1,320 @@
--- 🚀 lalaoalaHUB | Legendary Sword RPG (VERSÃO UNIVERSAL)
--- 🔑 SISTEMA DE CHAVE
-local CORRECT_KEY = "lalaoala598"
-
-local function requestKey()
-    local keyEntered = false
-    local Player = game.Players.LocalPlayer
-    local ScreenGui = Instance.new("ScreenGui")
-    ScreenGui.Parent = Player:WaitForChild("PlayerGui")
-    ScreenGui.ResetOnSpawn = false
-
-    local Frame = Instance.new("Frame")
-    Frame.Parent = ScreenGui
-    Frame.Size = UDim2.new(0, 300, 0, 160)
-    Frame.Position = UDim2.new(0.5, -150, 0.5, -80)
-    Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-    Frame.BorderSizePixel = 0
-    Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 12)
-
-    local Title = Instance.new("TextLabel")
-    Title.Parent = Frame
-    Title.Size = UDim2.new(1, 0, 0, 40)
-    Title.Text = "Digite a Chave"
-    Title.TextColor3 = Color3.new(1,1,1)
-    Title.BackgroundTransparency = 1
-    Title.Font = Enum.Font.SourceSansBold
-    Title.TextSize = 20
-
-    local TextBox = Instance.new("TextBox")
-    TextBox.Parent = Frame
-    TextBox.Size = UDim2.new(0.85, 0, 0, 35)
-    TextBox.Position = UDim2.new(0.075, 0, 0.4, 0)
-    TextBox.PlaceholderText = "Chave..."
-    TextBox.Text = ""
-    TextBox.Font = Enum.Font.SourceSans
-    TextBox.TextSize = 16
-    TextBox.BackgroundColor3 = Color3.fromRGB(45,45,45)
-    TextBox.TextColor3 = Color3.new(1,1,1)
-    Instance.new("UICorner", TextBox)
-
-    local Button = Instance.new("TextButton")
-    Button.Parent = Frame
-    Button.Size = UDim2.new(0.5, 0, 0, 35)
-    Button.Position = UDim2.new(0.25, 0, 0.7, 0)
-    Button.Text = "Confirmar"
-    Button.Font = Enum.Font.SourceSansBold
-    Button.TextSize = 16
-    Button.BackgroundColor3 = Color3.fromRGB(70,70,70)
-    Button.TextColor3 = Color3.new(1,1,1)
-    Instance.new("UICorner", Button)
-
-    Button.MouseButton1Click:Connect(function()
-        if TextBox.Text == CORRECT_KEY then
-            keyEntered = true
-            ScreenGui:Destroy()
-        else
-            TextBox.Text = ""
-            TextBox.PlaceholderText = "Chave incorreta!"
-        end
-    end)
-
-    repeat task.wait() until keyEntered
-end
-
-requestKey()
-
--- 🚀 Rayfield
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
 local Window = Rayfield:CreateWindow({
-   Name = "⚔️ Legendary Sword RPG | lalaoalaHUB",
-   LoadingTitle = "🚀 Iniciando lalaoalaHUB...",
-   LoadingSubtitle = "🔥 Auto Farm • Auto Sword • Auto Stats",
-   Theme = "Dark",
-   ShowText = "⚔️ lalaoalaHUB",
+   Name = "🔥 lalaoalaHUB | Universal 🔥",
+   LoadingTitle = "lalaoalaHUB",
+   LoadingSubtitle = "Aimbot | ESP | FOV",
    ConfigurationSaving = {
       Enabled = true,
       FolderName = "lalaoalaHUB",
-      FileName = "LegendarySwordConfig"
+      FileName = "Config"
    },
-   KeySystem = false
+   Discord = {
+      Enabled = false,
+      Invite = "",
+      RememberJoins = true
+   },
+   KeySystem = true, -- Ativando o sistema de chaves
+   KeySettings = {
+      Title = "🔑 lalaoalaHUB | Login",
+      Subtitle = "Sistema de Segurança",
+      Note = "A senha é 4090",
+      FileName = "lalaoalaKey",
+      SaveKey = true,
+      GrabKeyFromSite = false,
+      Key = {"4090"} -- Definindo a senha solicitada
+   }
 })
 
--- 🛠 Serviços & Variáveis
-local Players = game:GetService("Players")
-local player = Players.LocalPlayer
+-- Importar e configurar o módulo de Aimbot do Exunys (Integrado diretamente)
+local game, workspace = game, workspace
+local Vector2new, CFramenew, Color3fromRGB, Drawingnew = Vector2.new, CFrame.new, Color3.fromRGB, Drawing.new
+local GetService = game.GetService
+local RunService = GetService(game, "RunService")
+local UserInputService = GetService(game, "UserInputService")
+local Players = GetService(game, "Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local mousemoverel = mousemoverel or (Input and Input.MouseMove)
 
-getgenv().AutoMob = false
-getgenv().AutoBestSword = false
-getgenv().AutoUpgradeDamage = false
-getgenv().AutoSpawn = false
-getgenv().FarmDistance = 4
-getgenv().AttackDelay = 0.1 -- Ajustado para farm mais rápido
+getgenv().Aimbot = {
+    Settings = {
+        Enabled = false,
+        TeamCheck = false,
+        AliveCheck = true,
+        WallCheck = false,
+        Sensitivity = 1,
+        TriggerKey = "MouseButton2",
+        Toggle = false,
+        LockPart = "Head"
+    },
+    FOVSettings = {
+        Enabled = true,
+        Visible = false,
+        Amount = 100,
+        Color = Color3fromRGB(255, 255, 255),
+        Transparency = 0.5,
+        Sides = 60,
+        Thickness = 1,
+        Filled = false
+    }
+}
 
--- SPEED
-getgenv().SpeedEnabled = false
-getgenv().SpeedValue = 16
+local Environment = getgenv().Aimbot
+local FOVCircle = Drawingnew("Circle")
+local Running = false
+local Typing = false
 
-local customSpawn = nil
+local function GetClosestPlayer()
+    local Target = nil
+    local Distance = Environment.FOVSettings.Amount
 
--- 🧠 Funções Básicas
-local function getChar() return player.Character end
-local function getRoot(c) return c and c:FindFirstChild("HumanoidRootPart") end
+    for _, Player in next, Players:GetPlayers() do
+        if Player ~= LocalPlayer then
+            local Character = Player.Character
+            local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
+            local RootPart = Character and Character:FindFirstChild(Environment.Settings.LockPart)
 
--- ⚡ SPEED LOOP
-task.spawn(function()
-   while task.wait(0.2) do
-      if getgenv().SpeedEnabled then
-         local char = getChar()
-         local hum = char and char:FindFirstChildOfClass("Humanoid")
-         if hum then
-            hum.WalkSpeed = math.clamp(getgenv().SpeedValue, 16, 37)
-         end
-      end
-   end
-end)
+            if RootPart and Humanoid then
+                if Environment.Settings.AliveCheck and Humanoid.Health <= 0 then continue end
+                if Environment.Settings.TeamCheck and Player.Team == LocalPlayer.Team then continue end
 
--- 🔄 Auto Respawn
-player.CharacterAdded:Connect(function(char)
-   if getgenv().AutoSpawn and customSpawn then
-      local root = char:WaitForChild("HumanoidRootPart", 10)
-      if root then
-         task.wait(0.5)
-         root.CFrame = customSpawn
-      end
-   end
-end)
+                local Vector, OnScreen = Camera:WorldToViewportPoint(RootPart.Position)
+                local Magnitude = (Vector2new(Vector.X, Vector.Y) - UserInputService:GetMouseLocation()).Magnitude
 
--- 🌟 LÓGICA DE DETECÇÃO UNIVERSAL DE STATS
-local function findStatPoints()
-    -- Tenta encontrar o objeto de pontos de melhoria em diferentes locais e nomes
-    local stats = player:FindFirstChild("StatPoints") -- Nome interno/padrão
-        or player:FindFirstChild("Pontos de Melhoria") -- Nome em Português
-        or (player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("StatPoints"))
-        or (player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Pontos de Melhoria"))
+                if OnScreen and Magnitude < Distance then
+                    Distance = Magnitude
+                    Target = Player
+                end
+            end
+        end
+    end
+    return Target
+end
+
+local function AimAt(Target)
+    if not Target then return end
+    local RootPart = Target.Character and Target.Character:FindFirstChild(Environment.Settings.LockPart)
+
+    if RootPart then
+        local MouseLocation = UserInputService:GetMouseLocation()
+        local Vector, OnScreen = Camera:WorldToViewportPoint(RootPart.Position)
+
+        if OnScreen then
+            if Environment.Settings.Sensitivity > 1 then
+                local LerpAmount = 1 / Environment.Settings.Sensitivity
+                if mousemoverel then
+                    mousemoverel((Vector.X - MouseLocation.X) * LerpAmount, (Vector.Y - MouseLocation.Y) * LerpAmount)
+                else
+                    Camera.CFrame = Camera.CFrame:Lerp(CFramenew(Camera.CFrame.Position, RootPart.Position), LerpAmount)
+                end
+            else
+                if mousemoverel then
+                    mousemoverel(Vector.X - MouseLocation.X, Vector.Y - MouseLocation.Y)
+                else
+                    Camera.CFrame = CFramenew(Camera.CFrame.Position, RootPart.Position)
+                end
+            end
+        end
+    end
+end
+
+-- ESP Variables
+getgenv().ESP = {
+    Enabled = false,
+    Boxes = false,
+    Names = false,
+    Tracers = false,
+    TeamCheck = false
+}
+
+local function createESP(player)
+    local box = Drawingnew("Square")
+    box.Visible = false
+    box.Color = Color3fromRGB(255, 255, 255)
+    box.Thickness = 1
     
-    -- Tenta encontrar qualquer objeto que contenha "point" ou "ponto" no nome
-    if not stats then
-        for _, v in pairs(player:GetChildren()) do
-            local n = v.Name:lower()
-            if n:find("point") or n:find("ponto") or n:find("melhoria") or n:find("upgrade") then
-                stats = v
-                break
+    local name = Drawingnew("Text")
+    name.Visible = false
+    name.Color = Color3fromRGB(255, 255, 255)
+    name.Size = 16
+    name.Center = true
+    name.Outline = true
+
+    local tracer = Drawingnew("Line")
+    tracer.Visible = false
+    tracer.Color = Color3fromRGB(255, 255, 255)
+    tracer.Thickness = 1
+
+    RunService.RenderStepped:Connect(function()
+        if player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 and player ~= LocalPlayer then
+            local hrp = player.Character.HumanoidRootPart
+            local pos, onScreen = Camera:WorldToViewportPoint(hrp.Position)
+
+            local teamPass = not getgenv().ESP.TeamCheck or player.Team ~= LocalPlayer.Team
+
+            if onScreen and getgenv().ESP.Enabled and teamPass then
+                if getgenv().ESP.Boxes then
+                    local size = (Camera:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0)).Y - Camera:WorldToViewportPoint(hrp.Position + Vector3.new(0, 2.6, 0)).Y)
+                    box.Size = Vector2.new(size * 0.6, size)
+                    box.Position = Vector2.new(pos.X - box.Size.X / 2, pos.Y - box.Size.Y / 2)
+                    box.Visible = true
+                else box.Visible = false end
+
+                if getgenv().ESP.Names then
+                    name.Position = Vector2.new(pos.X, pos.Y - 30)
+                    name.Text = player.Name
+                    name.Visible = true
+                else name.Visible = false end
+
+                if getgenv().ESP.Tracers then
+                    tracer.From = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y)
+                    tracer.To = Vector2.new(pos.X, pos.Y)
+                    tracer.Visible = true
+                else tracer.Visible = false end
+            else
+                box.Visible = false
+                name.Visible = false
+                tracer.Visible = false
             end
+        else
+            box.Visible = false
+            name.Visible = false
+            tracer.Visible = false
         end
-    end
-    return stats
+    end)
 end
 
-local function findDamageStat()
-    -- Tenta encontrar o objeto de status de dano
-    local targetStat = nil
-    for _, v in pairs(player:GetChildren()) do
-        local n = v.Name:lower()
-        -- Procura por palavras-chave em vários idiomas e variações
-        if n:find("dano") or n:find("damage") or n:find("físico") or n:find("physical") or n:find("strength") or n:find("força") then
-            targetStat = v
-            break
-        end
-    end
-    return targetStat
-end
+for _, p in pairs(Players:GetPlayers()) do createESP(p) end
+Players.PlayerAdded:Connect(createESP)
 
--- 📈 Auto Upgrade Damage (LÓGICA UNIVERSAL)
-local function startAutoUpgrade()
-   task.spawn(function()
-      while getgenv().AutoUpgradeDamage do
-         local stats = findStatPoints()
-         
-         if stats and stats.Value > 0 then
-            local ui = player.PlayerGui and player.PlayerGui:FindFirstChild("UI")
-            local cs = ui and ui:FindFirstChild("CS")
-            
-            if cs then
-               local targetStat = findDamageStat()
-               
-               if targetStat then
-                  -- Dispara o RemoteEvent para adicionar o ponto
-                  cs:FireServer("add", targetStat, false)
-               end
-            end
-         end
-         task.wait(0.3)
-      end
-   end)
-end
+-- UI Tabs
+local CombatTab = Window:CreateTab("⚔️ Combate", "crosshair")
+local VisualsTab = Window:CreateTab("👁️ Visuals", "eye")
 
--- 🗡️ Auto Melhor Espada (mantido)
-local function equipBestSword()
-   local char = getChar()
-   local backpack = player:FindFirstChild("Backpack")
-   if not (char and backpack) then return end
+CombatTab:CreateSection("🎯 Aimbot Settings")
 
-   local humanoid = char:FindFirstChildOfClass("Humanoid")
-   local currentTool = char:FindFirstChildOfClass("Tool")
-   local bestTool = currentTool
-   local maxDmg = -1
-
-   local function getDmg(tool)
-      if not tool then return -1 end
-      local conf = tool:FindFirstChild("Conf") or tool:FindFirstChild("Settings") or tool:FindFirstChild("Data")
-      local dmg = conf and (conf:FindFirstChild("MaxDmg") or conf:FindFirstChild("Damage") or conf:FindFirstChild("Power"))
-      return dmg and dmg.Value or -1
-   end
-
-   maxDmg = getDmg(currentTool)
-
-   for _, tool in pairs(backpack:GetChildren()) do
-      if tool:IsA("Tool") then
-         local d = getDmg(tool)
-         if d > maxDmg then
-            maxDmg = d
-            bestTool = tool
-         end
-      end
-   end
-
-   if bestTool and bestTool ~= currentTool and humanoid then
-      humanoid:EquipTool(bestTool)
-   end
-end
-
--- 👹 Auto Mob (mantido)
-local function validMob(m)
-   return m:IsA("Model") and m:FindFirstChild("Humanoid")
-      and m:FindFirstChild("HumanoidRootPart")
-      and m.Humanoid.Health > 0
-      and not Players:GetPlayerFromCharacter(m)
-end
-
-local function getNearestMob()
-   local root = getRoot(getChar())
-   if not root then return end
-   local nearest, dist = nil, math.huge
-   for _, v in ipairs(workspace:GetDescendants()) do
-      if validMob(v) then
-         local mobRoot = v:FindFirstChild("HumanoidRootPart")
-         if mobRoot then
-             local d = (mobRoot.Position - root.Position).Magnitude
-             if d < dist then
-                dist = d
-                nearest = v
-             end
-         end
-      end
-   end
-   return nearest
-end
-
-task.spawn(function()
-   while task.wait() do
-      if not getgenv().AutoMob then continue end
-      local char = getChar()
-      local root = getRoot(char)
-      if not root then continue end
-
-      local mob = getNearestMob()
-      if mob and mob:FindFirstChild("HumanoidRootPart") then
-         -- Controle de distância do NPC
-         -- Move o jogador para a posição do mob, recuando pela distância definida
-         root.CFrame = mob.HumanoidRootPart.CFrame * CFrame.new(0, 0, getgenv().FarmDistance)
-         
-         if getgenv().AutoBestSword then equipBestSword() end
-         local tool = char:FindFirstChildOfClass("Tool")
-         if tool then tool:Activate() end
-         task.wait(getgenv().AttackDelay)
-      end
-   end
-end)
-
--- 🧩 Interface
-local MainTab = Window:CreateTab("⚔️ Farm")
-local TeleportTab = Window:CreateTab("📍 Teleporte")
-local SpeedTab = Window:CreateTab("⚡ Speed")
-
-MainTab:CreateToggle({ 
-    Name="Auto Mob", 
-    CurrentValue = false,
-    Callback=function(v) getgenv().AutoMob=v end 
-})
-
-MainTab:CreateToggle({ 
-    Name="Auto Melhor Espada", 
-    CurrentValue = false,
-    Callback=function(v) getgenv().AutoBestSword=v end 
-})
-
-MainTab:CreateToggle({
-   Name="Auto Upgrade Dano (Universal)",
+CombatTab:CreateToggle({
+   Name = "✅ Ativar Aimbot",
    CurrentValue = false,
-   Callback=function(v)
-      getgenv().AutoUpgradeDamage=v
-      if v then startAutoUpgrade() end
-   end
+   Flag = "AimEnabled",
+   Callback = function(Value) Environment.Settings.Enabled = Value end,
 })
 
-MainTab:CreateSlider({
-   Name = "Distância do NPC (Aumentar/Diminuir)",
+CombatTab:CreateToggle({
+   Name = "🔄 Aimbot Toggle Mode",
+   CurrentValue = false,
+   Flag = "AimToggleMode",
+   Callback = function(Value) Environment.Settings.Toggle = Value end,
+})
+
+CombatTab:CreateToggle({
+   Name = "👥 Team Check",
+   CurrentValue = false,
+   Flag = "AimTeam",
+   Callback = function(Value) Environment.Settings.TeamCheck = Value end,
+})
+
+CombatTab:CreateSlider({
+   Name = "☁️ Suavidade (Smoothness)",
    Range = {1, 20},
    Increment = 1,
-   Suffix = " studs",
-   CurrentValue = 4,
-   Callback = function(Value)
-      getgenv().FarmDistance = Value
-   end,
+   Suffix = "",
+   CurrentValue = 1,
+   Flag = "AimSmooth",
+   Callback = function(Value) Environment.Settings.Sensitivity = Value end,
 })
 
-TeleportTab:CreateButton({
-   Name="Set Spawn",
-   Callback=function()
-      local root = getRoot(getChar())
-      if root then customSpawn = root.CFrame end
-   end
+CombatTab:CreateDropdown({
+   Name = "🦴 Parte do Corpo",
+   Options = {"Head", "HumanoidRootPart"},
+   CurrentOption = {"Head"},
+   Flag = "AimPart",
+   Callback = function(Option) Environment.Settings.LockPart = Option[1] end,
 })
 
-TeleportTab:CreateToggle({
-   Name="Auto Respawn",
+CombatTab:CreateSection("⭕ FOV Settings")
+
+CombatTab:CreateSlider({
+   Name = "📏 FOV Radius",
+   Range = {10, 800},
+   Increment = 10,
+   Suffix = "px",
+   CurrentValue = 100,
+   Flag = "AimFOV",
+   Callback = function(Value) Environment.FOVSettings.Amount = Value end,
+})
+
+CombatTab:CreateToggle({
+   Name = "👁️‍🗨️ Mostrar FOV",
    CurrentValue = false,
-   Callback=function(v) getgenv().AutoSpawn=v end
+   Flag = "AimShowFOV",
+   Callback = function(Value) Environment.FOVSettings.Visible = Value end,
 })
 
-SpeedTab:CreateToggle({
-   Name="Ativar Speed",
+VisualsTab:CreateSection("🕶️ ESP Settings")
+
+VisualsTab:CreateToggle({
+   Name = "🔓 Ativar ESP",
    CurrentValue = false,
-   Callback=function(v) getgenv().SpeedEnabled=v end
+   Flag = "ESPEnabled",
+   Callback = function(Value) getgenv().ESP.Enabled = Value end,
 })
 
-SpeedTab:CreateSlider({
-   Name="Velocidade",
-   Range={16,37},
-   Increment=1,
-   CurrentValue=16,
-   Callback=function(v) getgenv().SpeedValue=v end
+VisualsTab:CreateToggle({
+   Name = "📦 Boxes",
+   CurrentValue = false,
+   Flag = "ESPBoxes",
+   Callback = function(Value) getgenv().ESP.Boxes = Value end,
 })
+
+VisualsTab:CreateToggle({
+   Name = "📛 Names",
+   CurrentValue = false,
+   Flag = "ESPNames",
+   Callback = function(Value) getgenv().ESP.Names = Value end,
+})
+
+VisualsTab:CreateToggle({
+   Name = "📏 Tracers",
+   CurrentValue = false,
+   Flag = "ESPTracers",
+   Callback = function(Value) getgenv().ESP.Tracers = Value end,
+})
+
+VisualsTab:CreateToggle({
+   Name = "👥 Team Check",
+   CurrentValue = false,
+   Flag = "ESPTeam",
+   Callback = function(Value) getgenv().ESP.TeamCheck = Value end,
+})
+
+-- Main Loop
+RunService.RenderStepped:Connect(function()
+    FOVCircle.Visible = Environment.FOVSettings.Enabled and Environment.FOVSettings.Visible
+    FOVCircle.Radius = Environment.FOVSettings.Amount
+    FOVCircle.Position = UserInputService:GetMouseLocation()
+    
+    if Running and Environment.Settings.Enabled then
+        AimAt(GetClosestPlayer())
+    end
+end)
+
+UserInputService.InputBegan:Connect(function(Input)
+    if not Typing then
+        if Input.UserInputType == Enum.UserInputType.MouseButton2 then
+            if Environment.Settings.Toggle then Running = not Running else Running = true end
+        end
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(Input)
+    if not Typing and not Environment.Settings.Toggle then
+        if Input.UserInputType == Enum.UserInputType.MouseButton2 then Running = false end
+    end
+end)
+
+UserInputService.TextBoxFocused:Connect(function() Typing = true end)
+UserInputService.TextBoxFocusReleased:Connect(function() Typing = false end)
 
 Rayfield:LoadConfiguration()
-
-Rayfield:Notify({
-   Title="⚔️ lalaoalaHUB",
-   Content="Script Universal carregado com sucesso!",
-   Duration=5
-})
