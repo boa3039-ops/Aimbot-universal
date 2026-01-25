@@ -14,15 +14,15 @@ local Window = Rayfield:CreateWindow({
       Invite = "",
       RememberJoins = true
    },
-   KeySystem = true, -- Ativando o sistema de chaves
+   KeySystem = true,
    KeySettings = {
       Title = "🔑 lalaoalaHUB | Login",
-      Subtitle = "Sistema de Segurança",
-      Note = "A senha é 4090",
+      Subtitle = "Acesso Restrito",
+      Note = "Insira a chave para continuar", -- Removida a senha da nota
       FileName = "lalaoalaKey",
       SaveKey = true,
       GrabKeyFromSite = false,
-      Key = {"4090"} -- Definindo a senha solicitada
+      Key = {"4090"}
    }
 })
 
