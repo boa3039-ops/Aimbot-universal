@@ -3796,4 +3796,3 @@ end
 
 print("[BOXING BETA AI v110.0] Carregada! Strategic IQ (<=10 HP Protocol + 4 Faixas de Esquiva + Agressiva Regenerando Escudo + STUN RUSH + 670ms) + HUD Roxo LH.")
 -- === FIM DO SCRIPT ===
-×
